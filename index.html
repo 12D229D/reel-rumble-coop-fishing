@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reel Rumble — Pesca Cooperativa Caótica</title>
+  <!-- Google Fonts: Bangers (títulos cómicos arcade) y Outfit (UI y números modernos) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <!-- Canvas Principal del Océano 2D -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD Superior -->
+  <header class="hud-container">
+    <div class="hud-pill timer" id="hudTimerPill" title="Tiempo de Marea restante">
+      <span class="hud-icon">⏱️</span>
+      <div>
+        <div class="hud-label">Marea</div>
+        <div class="hud-value" id="hudTime">05:00</div>
+      </div>
+    </div>
+
+    <div class="hud-pill quota" id="hudQuotaPill" title="Progreso de Cuota de Pesca">
+      <span class="hud-icon">🐟</span>
+      <div>
+        <div class="hud-label">Cuota Marina</div>
+        <div class="hud-value" id="hudQuota">0.0 / 120 kg</div>
+      </div>
+    </div>
+
+    <div class="hud-pill" id="hudGoldPill" title="Oro total acumulado">
+      <span class="hud-icon">💰</span>
+      <div>
+        <div class="hud-label">Tesoro</div>
+        <div class="hud-value gold" id="hudGold">0</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Botones de Acción Rápida -->
+  <nav class="top-actions" aria-label="Menús del Juego">
+    <button class="btn-icon" id="btnShop" title="Tienda de mejoras para botes">
+      🛒 Mejoras
+    </button>
+    <button class="btn-icon" id="btnBestiary" title="Bestiario con 30 especies marinas">
+      📖 Bestiario
+    </button>
+    <button class="btn-icon" id="btnSound" title="Silenciar / Activar sonido">
+      🔊
+    </button>
+  </nav>
+
+  <!-- Pistas de Controles -->
+  <aside class="controls-hint" id="controlsHint">
+    <div><strong>J1:</strong> W/A/S/D o Flechas (Motor y Viraje) | Espacio (Bocina)</div>
+    <div><strong>J2:</strong> I/J/K/L o Teclado Numérico | Shift Dcho (Bocina) | Soporte Gamepads 🎮</div>
+  </aside>
+
+  <!-- Modal Inicial de Bienvenida y Selección de Modo -->
+  <section class="modal-overlay" id="menuModal" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <h1 class="game-title">REEL RUMBLE</h1>
+      <p class="game-subtitle">¡Pesca Cooperativa Caótica a Toda Máquina!</p>
+
+      <div class="mode-selector">
+        <div class="mode-card selected" id="modeSoloCard" data-mode="solo_bot">
+          <div class="mode-title">🤖 1 Jugador + Bot Marino</div>
+          <div class="mode-desc">Toma el timón de tu lancha motora mientras el bot cooperativo maniobra a tu lado para tensar la red.</div>
+        </div>
+        <div class="mode-card" id="modeCoopCard" data-mode="coop_local">
+          <div class="mode-title">👥 Cooperativo Local 2P</div>
+          <div class="mode-desc">Dos timoneles en el mismo teclado o mandos compartidos. ¡Cuidado con enredar las lanchas!</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btnStartGame">
+        🌊 ¡ZARPAR AL MAR!
+      </button>
+    </div>
+  </section>
+
+  <!-- Modal Tienda de Mejoras -->
+  <section class="modal-overlay hidden" id="shopModal" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <button class="btn-close" id="btnCloseShop" aria-label="Cerrar tienda">×</button>
+      <h2 class="game-title" style="font-size: 2.2rem;">TIENDA DE BOTES</h2>
+      <p class="game-subtitle">Invierte tu oro en tecnología náutica de alta cilindrada</p>
+      
+      <div class="upgrades-list" id="upgradesList">
+        <!-- Renderizado dinámico desde SQLite/Storage -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Bestiario Marino (30 Especies) -->
+  <section class="modal-overlay hidden" id="bestiaryModal" aria-modal="true" role="dialog">
+    <div class="modal-card wide">
+      <button class="btn-close" id="btnCloseBestiary" aria-label="Cerrar bestiario">×</button>
+      <h2 class="game-title" style="font-size: 2.2rem;">BESTIARIO OCEÁNICO</h2>
+      <p class="game-subtitle">Catálogo de 30 especies insólitas y sus récords de captura</p>
+
+      <div class="bestiary-grid" id="bestiaryGrid">
+        <!-- Renderizado dinámico desde species.json y SQLite -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Fin de Marea / Récord de Expedición -->
+  <section class="modal-overlay hidden" id="resultModal" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <h2 class="game-title" id="resultTitle">¡CUOTA CUMPLIDA!</h2>
+      <p class="game-subtitle" id="resultSubtitle">La marea ha terminado con éxito rotundo</p>
+
+      <div style="margin: 24px 0; font-size: 1.15rem; line-height: 1.8;">
+        <div>Kilos Totales: <strong id="resKg" style="color: var(--sea-foam);">0 kg</strong></div>
+        <div>Oro Ganado: <strong id="resGold" style="color: var(--gold-accent);">💰0</strong></div>
+        <div>Capturas Acrobáticas en el Aire: <strong id="resAir">0</strong></div>
+      </div>
+
+      <button class="btn-primary" id="btnRestartGame">
+        🔄 SIGUIENTE EXPEDICIÓN
+      </button>
+    </div>
+  </section>
+
+  <!-- Scripts del Juego en Módulos ES2024 -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
